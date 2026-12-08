@@ -28,7 +28,7 @@ jobs:
         run: bun test scripts
 
   self-test:
-    name: self-test (${{ matrix.os }}, ${{ matrix.sscsb-version }})
+    name: self-test (${{ matrix.os }}${{ matrix.sscsb-version == 'build' && ', build' || '' }})
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
