@@ -1,4 +1,4 @@
-# Authenticated sscsb scan via the published action (p4gs/sscsb-action@v1).
+# Authenticated sscsb scan via an immutable, reviewed action revision.
 # Runs in THIS repo's own CI, so GitHub-side checks see full permissions —
 # the record uploads as the `sscsb-scan-record` artifact; submission to the
 # directory (sscsb.dev) goes via an
@@ -38,10 +38,25 @@ jobs:
           persist-credentials: false
       - name: SSCS Bootstrapper Scan
         id: scan
-        uses: p4gs/sscsb-action@4365f191590c96c2239902de7861f46d3e704909 # v1 line, post-#1: signed records + Sigstore-verified install
+        uses: p4gs/sscsb-action@3889c19b1cb2b21400017c2703e918819abd0389 # signed six-phase classifier and evidence verification
         with:
           sscsb-version: latest
           submit: "false"
+          sign: "true"
+      - name: Verify the signed scan record
+        shell: bash
+        env:
+          RECORD_PATH: ${{ steps.scan.outputs.record-path }}
+          BUNDLE_PATH: ${{ steps.scan.outputs.bundle-path }}
+          SIGNED: ${{ steps.scan.outputs.signed }}
+        run: |
+          set -euo pipefail
+          test "$SIGNED" = "true"
+          test -s "$RECORD_PATH"
+          test -s "$BUNDLE_PATH"
+          cosign verify-blob "$RECORD_PATH" --bundle "$BUNDLE_PATH" \
+            --certificate-identity "${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
       - name: Report
         env:
           GRADE: ${{ steps.scan.outputs.grade }}
